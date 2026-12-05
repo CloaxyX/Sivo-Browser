@@ -2,7 +2,7 @@
 
 Лёгкий Android-браузер в стиле **Material You (Material 3)**: плавные анимации, динамические цвета и ничего лишнего.
 
-<img width="1440" height="2914" alt="28962" src="https://github.com/user-attachments/assets/a2220914-1e60-482a-b9d5-451bdcff0724" />
+<img width="1440" height="2917" alt="28991" src="https://github.com/user-attachments/assets/cb9dbc30-b495-4cdb-91f5-96f7874d7b58" />
 
 ---
 
