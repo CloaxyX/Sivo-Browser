@@ -1,4 +1,4 @@
-# 🪨 Sivo Browser
+# 💮 Sivo Browser
 
 Лёгкий Android-браузер в стиле **Material You (Material 3)**: плавные анимации, динамические цвета и ничего лишнего.
 
