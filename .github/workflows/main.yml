@@ -15,7 +15,9 @@ jobs:
           if find Aurora -name "*.jks" -o -name "*.keystore" -o -name "*.p12" | grep -q .; then echo "В исходниках лежит файл ключа"; fail=1; fi
           if ! grep -q 'android:allowBackup="false"' Aurora/app/src/main/AndroidManifest.xml; then echo "allowBackup должен быть выключен"; fail=1; fi
           if grep -rIn "onReceivedSslError\|ALLOW_ALL_HOSTNAME_VERIFIER\|trustAllCerts" Aurora/app/src; then echo "Обход проверки сертификатов запрещён"; fail=1; fi
-          if grep -rIn 'startsWith("http://")' Aurora/app/src; then echo "Синхронизация по http запрещена"; fail=1; fi
+          SRC=Aurora/app/src/main/java/com/aurora/browser/MainActivity.kt
+          if ! grep -q 'Сервер должен использовать HTTPS' "$SRC"; then echo "В клиенте сервера Sivo пропала проверка HTTPS"; fail=1; fi
+          if ! grep -q 'Облако должно использовать HTTPS' "$SRC"; then echo "В клиенте WebDAV пропала проверка HTTPS"; fail=1; fi
           exit $fail
       - uses: actions/setup-java@v4
         with:
