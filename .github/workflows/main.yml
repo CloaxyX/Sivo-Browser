@@ -16,9 +16,30 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.7
-      - run: gradle assembleDebug --no-daemon
+      - name: Prepare signing key
+        env:
+          SIVO_KEYSTORE_BASE64: ${{ secrets.SIVO_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$SIVO_KEYSTORE_BASE64" ]; then
+            echo "$SIVO_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/sivo.jks"
+            echo "SIVO_KEYSTORE_PATH=$RUNNER_TEMP/sivo.jks" >> "$GITHUB_ENV"
+          else
+            echo "Ключ подписи не задан, сборка будет подписана отладочным ключом"
+          fi
+      - run: gradle assembleRelease --no-daemon
         working-directory: Aurora
+        env:
+          SIVO_KEYSTORE_PASSWORD: ${{ secrets.SIVO_KEYSTORE_PASSWORD }}
+          SIVO_KEY_ALIAS: ${{ secrets.SIVO_KEY_ALIAS }}
+          SIVO_KEY_PASSWORD: ${{ secrets.SIVO_KEY_PASSWORD }}
+      - name: Name the APK
+        id: apk
+        working-directory: Aurora
+        run: |
+          VERSION=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          cp app/build/outputs/apk/release/app-release.apk "Sivo-Browser-v${VERSION}.apk"
+          echo "name=Sivo-Browser-v${VERSION}" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
-          name: Aurora-APK
-          path: Aurora/app/build/outputs/apk/debug/app-debug.apk
+          name: ${{ steps.apk.outputs.name }}
+          path: Aurora/${{ steps.apk.outputs.name }}.apk
