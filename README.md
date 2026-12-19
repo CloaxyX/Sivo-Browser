@@ -78,7 +78,7 @@ apksigner verify --print-certs Sivo-Browser-v0.4.6.apk
 Проект собирается автоматически через GitHub Actions при каждом коммите.
 Архив `Aurora-Android.zip` распаковывается, затем выполняется `gradle assembleRelease`. Готовый файл называется `Sivo-Browser-v<версия>.apk`, версия берётся из `versionName` в `app/build.gradle.kts`.
 
-Для подписи сборки в **Settings → Secrets and variables → Actions** нужны секреты `SIVO_KEYSTORE_BASE64`, `SIVO_KEYSTORE_PASSWORD`, `SIVO_KEY_ALIAS` и `SIVO_KEY_PASSWORD`. Без них сборка подписывается отладочным ключом.
+Для подписи сборки в **Settings → Secrets and variables → Actions** нужны секреты `SIVO_KEYSTORE_BASE64`, `SIVO_KEYSTORE_PASSWORD`, `SIVO_KEY_ALIAS` и `SIVO_KEY_PASSWORD`. **Без них Release не собирается**: сборка завершится ошибкой, запасного отладочного ключа нет. Исходники в `Aurora-Android.zip` перед сборкой только распаковываются и не изменяются.
 
 Локально: откройте папку `Aurora` из архива в Android Studio и выберите **Build → Build APK(s)**.
 
