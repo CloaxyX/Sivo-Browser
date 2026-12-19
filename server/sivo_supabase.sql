@@ -28,6 +28,10 @@ begin
   if u.locked_until is not null and u.locked_until > now() then return 'locked'; end if;
   if u.secret = crypt(p_secret, u.secret) then
     update public.sivo_users set fails = 0, locked_until = null where username = u.username;
+    -- старые хеши с низкой стоимостью обновляются до 10 при первом входе
+    if substring(u.secret from 5 for 2)::int < 10 then
+      update public.sivo_users set secret = crypt(p_secret, gen_salt('bf', 10)) where username = u.username;
+    end if;
     return 'ok';
   end if;
   update public.sivo_users
@@ -51,7 +55,7 @@ begin
   if (select count(*) from public.sivo_users where created_at > now() - interval '1 hour') >= 30 then
     return jsonb_build_object('s', 'busy');
   end if;
-  insert into public.sivo_users(username, secret) values (n, crypt(p_secret, gen_salt('bf')));
+  insert into public.sivo_users(username, secret) values (n, crypt(p_secret, gen_salt('bf', 10)));
   return jsonb_build_object('s', 'ok');
 exception when unique_violation then
   return jsonb_build_object('s', 'taken');
