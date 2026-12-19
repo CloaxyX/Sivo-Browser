@@ -22,7 +22,8 @@ create or replace function public.sivo_auth(p_user text, p_secret text)
 returns text language plpgsql security definer set search_path = public, extensions as $$
 declare u public.sivo_users%rowtype;
 begin
-  select * into u from public.sivo_users where username = lower(trim(p_user));
+  -- блокировка строки: параллельные попытки входа выстраиваются в очередь, счётчик ошибок точный
+  select * into u from public.sivo_users where username = lower(trim(p_user)) for update;
   if not found then return 'bad'; end if;
   if u.locked_until is not null and u.locked_until > now() then return 'locked'; end if;
   if u.secret = crypt(p_secret, u.secret) then
@@ -42,6 +43,8 @@ create or replace function public.sivo_register(p_user text, p_secret text)
 returns jsonb language plpgsql security definer set search_path = public, extensions as $$
 declare n text := lower(trim(p_user));
 begin
+  -- регистрации идут строго по одной: проверка лимита и создание аккаунта не обгоняют друг друга
+  perform pg_advisory_xact_lock(7340211);
   if n !~ '^[a-z0-9_.-]{3,24}$' then return jsonb_build_object('s', 'bad_username'); end if;
   if length(p_secret) < 32 then return jsonb_build_object('s', 'bad_secret'); end if;
   -- не больше 30 новых аккаунтов в час на весь сервер, чтобы его нельзя было завалить регистрациями
