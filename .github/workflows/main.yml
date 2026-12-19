@@ -7,6 +7,16 @@ jobs:
       - uses: actions/checkout@v4
       - name: Unzip sources
         run: unzip -q Aurora-Android.zip
+      - name: Static security checks
+        run: |
+          fail=0
+          if grep -rIn "sb_secret_" Aurora; then echo "Найден секретный ключ Supabase"; fail=1; fi
+          if grep -rIn "BEGIN .*PRIVATE KEY" Aurora; then echo "Найден приватный ключ"; fail=1; fi
+          if find Aurora -name "*.jks" -o -name "*.keystore" -o -name "*.p12" | grep -q .; then echo "В исходниках лежит файл ключа"; fail=1; fi
+          if ! grep -q 'android:allowBackup="false"' Aurora/app/src/main/AndroidManifest.xml; then echo "allowBackup должен быть выключен"; fail=1; fi
+          if grep -rIn "onReceivedSslError\|ALLOW_ALL_HOSTNAME_VERIFIER\|trustAllCerts" Aurora/app/src; then echo "Обход проверки сертификатов запрещён"; fail=1; fi
+          if grep -rIn 'startsWith("http://")' Aurora/app/src; then echo "Синхронизация по http запрещена"; fail=1; fi
+          exit $fail
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
