@@ -5,10 +5,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Unzip and fix code
-        run: |
-          unzip -q Aurora-Android.zip
-          sed -i 's/AnimatedVisibility(/androidx.compose.animation.AnimatedVisibility(/g' Aurora/app/src/main/java/com/aurora/browser/MainActivity.kt
+      - name: Unzip sources
+        run: unzip -q Aurora-Android.zip
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
