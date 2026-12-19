@@ -39,6 +39,12 @@ expect "слишком короткое имя" 'bad_username' "$(reg ab $SECRET
 expect "недопустимые символы в имени" 'bad_username' "$(reg 'bad name' $SECRET)"
 expect "слишком короткий секрет" 'bad_secret' "$(reg bob short)"
 
+# 1.5 у всех функций SECURITY DEFINER зафиксирован search_path (защита от подмены функций)
+DEF=$($PSQL -c "select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prosecdef and p.proname like 'sivo_%'")
+FIX=$($PSQL -c "select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prosecdef and p.proname like 'sivo_%' and exists (select 1 from unnest(p.proconfig) c where c like 'search_path=%')")
+[ "$DEF" = "4" ] && [ "$FIX" = "4" ] && ok "search_path зафиксирован у всех 4 функций" || fail "search_path: функций $DEF, с фиксацией $FIX"
+if $PSQL -c "set role anon; create table public.evil(x int)" >/dev/null 2>&1; then fail "anon может создавать объекты в public"; else ok "anon не создаёт объекты в public"; fi
+
 # 2. стоимость bcrypt
 COST=$($PSQL -c "select substring(secret from 5 for 2) from public.sivo_users where username='alice'")
 [ "$COST" = "10" ] && ok "bcrypt cost = 10" || fail "bcrypt cost = $COST"
