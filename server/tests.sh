@@ -55,6 +55,18 @@ expect "загрузка возвращает те же данные" 'ZGFubmll'
 expect "чужой пароль не открывает данные" '"s": "bad"' "$(load alice $BAD)"
 expect "несуществующий пользователь не отличим от неверного пароля" '"s": "bad"' "$(load nobody $SECRET)"
 
+# 3.5 изоляция аккаунтов: чужие данные недоступны, чужой секрет ничего не читает и не меняет
+SECRET2=$(printf 'c%.0s' {1..64})
+reg dave $SECRET2 >/dev/null
+save dave $SECRET2 'ZGF2ZQ==' >/dev/null
+expect "dave видит свои данные" 'ZGF2ZQ==' "$(load dave $SECRET2)"
+if load alice $SECRET | grep -q 'ZGF2ZQ=='; then fail "alice получила данные dave"; else ok "alice не получает данные dave"; fi
+expect "секрет dave не открывает данные alice" '"s": "bad"' "$(load alice $SECRET2)"
+expect "чужой секрет не позволяет записать данные" '"s": "bad"' "$(save alice $SECRET2 'ZXZpbA==')"
+expect "после чужой попытки записи данные alice не изменились" 'ZGFubmll' "$(load alice $SECRET)"
+expect "данные dave после попыток не изменились" 'ZGF2ZQ==' "$(load dave $SECRET2)"
+expect "имя без учёта регистра и пробелов открывает свой аккаунт" 'ZGFubmll' "$(load ' ALICE ' $SECRET)"
+
 # 4. права: анонимная роль не должна видеть таблицу и служебную функцию
 if $PSQL -c "set role anon; select count(*) from public.sivo_users" >/dev/null 2>&1; then fail "anon читает таблицу"; else ok "anon не читает таблицу"; fi
 if $PSQL -c "set role anon; select public.sivo_auth('alice','x')" >/dev/null 2>&1; then fail "anon вызывает sivo_auth"; else ok "anon не вызывает sivo_auth"; fi
