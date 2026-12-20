@@ -1,0 +1,57 @@
+name: Dependency scan
+on:
+  push:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+jobs:
+  osv:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip sources
+        run: unzip -q Aurora-Android.zip
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+      - name: List dependencies
+        working-directory: Aurora
+        run: gradle :app:dependencies --configuration releaseRuntimeClasspath --no-daemon > ../deps.txt
+      - name: Build SBOM
+        run: |
+          python3 - <<'PY'
+          import re, json
+          seen = {}
+          pat = re.compile(r'^[\s|+\\-]*([A-Za-z0-9_.\-]+):([A-Za-z0-9_.\-]+)(?::([^\s]+))?(?:\s+->\s+([^\s(]+))?')
+          for line in open('deps.txt', encoding='utf-8'):
+              m = pat.match(line)
+              if not m:
+                  continue
+              group, name, requested, resolved = m.groups()
+              ver = resolved or requested
+              if not ver or ver.startswith('{') or '[' in ver:
+                  continue
+              seen[(group, name)] = ver
+          comps = [
+              {"type": "library", "name": n, "group": g, "version": v, "purl": "pkg:maven/%s/%s@%s" % (g, n, v)}
+              for (g, n), v in sorted(seen.items())
+          ]
+          json.dump({"bomFormat": "CycloneDX", "specVersion": "1.4", "version": 1, "components": comps}, open('sbom.json', 'w'), indent=1)
+          print(len(comps), "библиотек в списке")
+          PY
+      - name: Scan with OSV-Scanner
+        run: |
+          curl -sSL https://github.com/google/osv-scanner/releases/download/v1.9.2/osv-scanner_linux_amd64 -o osv-scanner
+          chmod +x osv-scanner
+          ./osv-scanner --sbom=sbom.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dependency-list
+          path: |
+            deps.txt
+            sbom.json
